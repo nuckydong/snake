@@ -1,5 +1,8 @@
 use crate::food::Food;
+use crate::prelude::VirtualKeyCode::D;
 use crate::prelude::*;
+use std::cmp::PartialEq;
+use std::ops::Deref;
 
 const MOVE_STEP: i32 = 1;
 // 速度增长率
@@ -16,8 +19,9 @@ impl Cell {
     }
 }
 /*
-   蛇的方向
- */
+  蛇的方向
+*/
+#[derive(PartialEq, Eq)]
 enum Direction {
     UP,
     DOWN,
@@ -36,7 +40,7 @@ pub struct Snake {
 impl Snake {
     pub fn new(velocity: f32) -> Self {
         // 蛇蛇先在中点 初始只有一个头块
-        let header = Cell::new(SCREEN_WIDTH / 2, SCREEN_HEIGHT / 2);
+        let header = Cell::new(MAP_INNER_WIDTH / 2, MAP_INNER_HEIGHT / 2);
         Self {
             body: vec![header],
             velocity,
@@ -48,7 +52,10 @@ impl Snake {
 
     fn hit_edge(&self) -> bool {
         let head = &self.body[0];
-        head.x <= 0 || head.x >= SCREEN_WIDTH || head.y <= 0 || head.y >= SCREEN_HEIGHT
+        head.x <= 1
+            || head.x >= MAP_INNER_WIDTH
+            || head.y <= TITLE_Y + 1
+            || head.y >= MAP_INNER_HEIGHT
     }
 
     fn hit_self(&self) -> bool {
@@ -121,14 +128,66 @@ impl Snake {
         false
     }
 
+    fn can_change_direction(&mut self, direction: Direction) -> bool {
+        let len = self.body.len();
+        if len <= 1 {
+            return true;
+        }
+        // 如果身体大于1 且有反方向运动
+        let head = &self.body[0];
+        let neck = &self.body[1];
+        match direction {
+            Direction::UP => {
+                // 如果是相反方向移动，判定头和颈的位置,如果是垂直移动，头颈的横坐标一致那么就不能反转
+                if self.direction == Direction::DOWN && head.x == head.x {
+                    return false;
+                }
+            }
+            Direction::DOWN => {
+                if self.direction == Direction::UP && head.x == head.x {
+                    return false;
+                }
+            }
+            Direction::LEFT => {
+                if self.direction == Direction::RIGHT && head.y == head.y {
+                    return false;
+                }
+            }
+            Direction::RIGHT => {
+                if self.direction == Direction::LEFT && head.y == head.y {
+                    return false;
+                }
+            }
+        }
+
+        true
+    }
+
     pub fn change_direction(&mut self, ctx: &mut BTerm) {
         // 控制蛇的行走方向
+        // 判定如果蛇蛇后面有其它非头部位在反方向 就不让改变方向，而不是直接死亡
         if let Some(key) = ctx.key {
             match key {
-                VirtualKeyCode::Up => self.direction = Direction::UP,
-                VirtualKeyCode::Down => self.direction = Direction::DOWN,
-                VirtualKeyCode::Left => self.direction = Direction::LEFT,
-                VirtualKeyCode::Right => self.direction = Direction::RIGHT,
+                VirtualKeyCode::Up => {
+                    if self.can_change_direction(Direction::UP) {
+                        self.direction = Direction::UP
+                    }
+                }
+                VirtualKeyCode::Down => {
+                    if self.can_change_direction(Direction::DOWN) {
+                        self.direction = Direction::DOWN
+                    }
+                }
+                VirtualKeyCode::Left => {
+                    if self.can_change_direction(Direction::LEFT) {
+                        self.direction = Direction::LEFT
+                    }
+                }
+                VirtualKeyCode::Right => {
+                    if self.can_change_direction(Direction::RIGHT) {
+                        self.direction = Direction::RIGHT
+                    }
+                }
                 _ => {}
             }
         }
@@ -165,7 +224,7 @@ impl Snake {
             if i == 0 {
                 // 蛇头单独绘制
                 ctx.set(self.body[i].x, self.body[i].y, YELLOW, BLACK, to_cp437('@'));
-            } else  {
+            } else {
                 ctx.set(self.body[i].x, self.body[i].y, GREEN, BLACK, to_cp437('*'));
             }
         }

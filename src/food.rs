@@ -11,8 +11,8 @@ impl Food {
     fn get_random_pos() -> Point {
         // 勿把食物生产到边际
         let mut random_gen = RandomNumberGenerator::new();
-        let random_x = random_gen.range(EDGE_OF_X, SCREEN_WIDTH - EDGE_OF_X);
-        let random_y = random_gen.range(EDGE_OF_Y, SCREEN_HEIGHT - EDGE_OF_Y);
+        let random_x = random_gen.range(EDGE_OF_X, MAP_INNER_WIDTH - EDGE_OF_X);
+        let random_y = random_gen.range(EDGE_OF_Y, MAP_INNER_HEIGHT - EDGE_OF_Y);
         Point {
             x: random_x,
             y: random_y,

@@ -1,12 +1,19 @@
 mod food;
+mod map;
 mod snake;
 
 mod prelude {
     pub use bracket_lib::prelude::*;
     pub const SCREEN_WIDTH: i32 = 60;
     pub const SCREEN_HEIGHT: i32 = 40;
+    // 地图的尺寸
+    pub const MAP_INNER_WIDTH: i32 = SCREEN_WIDTH - 1;
+    pub const MAP_INNER_HEIGHT: i32 = SCREEN_HEIGHT - 3;
+    pub const TITLE_Y: i32 = 1;
+
     pub use crate::food::Food;
-    pub use crate::snake::*;
+    pub use crate::map::Map;
+    pub use crate::snake::Snake;
 }
 
 use prelude::*;
@@ -24,6 +31,7 @@ fn main() {
 }
 
 struct State {
+    map: Option<Map>,
     snake: Option<Snake>,
     food: Option<Food>,
     mode: GameMode,
@@ -40,6 +48,7 @@ enum GameMode {
 impl State {
     fn new() -> Self {
         Self {
+            map: None,
             // 初始先是菜单
             mode: GameMode::Menu,
             // 初始化放在play中
@@ -68,27 +77,30 @@ impl State {
         self.snake = Some(Snake::new(0.05f32));
         self.mode = GameMode::Playing;
         self.food = Some(Food::new());
+        self.map = Some(Map::new(0, TITLE_Y + 1, MAP_INNER_WIDTH, MAP_INNER_HEIGHT));
     }
-
+    /*
+     主控逻辑
+    */
     fn play(&mut self, ctx: &mut BTerm) {
-        ctx.cls_bg(LIGHT_BLUE);
-        // TODO 可以设置蛇的生命不止一次，然后还可以设置一个分数当前Stage的header面板
-
+        ctx.cls();
+        let fps = ctx.fps;
+        self.map.as_ref().unwrap().render(ctx);
         let snake = self.snake.as_mut().unwrap();
         snake.render(ctx);
-
+        let mut stage = 0;
         if self.score >= 25 {
-            snake.velocity_up(5);
+            stage = 5;
         } else if self.score >= 20 {
-            snake.velocity_up(4);
+            stage = 4;
         } else if self.score >= 15 {
-            snake.velocity_up(3);
+            stage = 3;
         } else if self.score >= 10 {
-            snake.velocity_up(2);
+            stage = 2;
         } else if self.score >= 5 {
-            snake.velocity_up(1);
+            stage = 1;
         }
-
+        snake.velocity_up(stage);
         let hit = snake.auto_move();
         if hit {
             self.mode = GameMode::End;
@@ -105,9 +117,18 @@ impl State {
                 food.reborn()
             }
         }
+        // 记分板
+        ctx.print_color_centered(
+            TITLE_Y,
+            GREEN,
+            BLACK,
+            &format!("STAGE {} | SCORE {} | {}fps", stage, self.score, fps),
+        );
     }
 
     fn dead(&mut self, ctx: &mut BTerm) {
+        // 蛇蛇五条命
+
         ctx.cls();
         ctx.print_color_centered(5, RED, BLACK, "GAME OVER");
         ctx.print_centered(8, &format!("TOTAL: {} points", self.score));

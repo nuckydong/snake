@@ -1,8 +1,6 @@
 use crate::food::Food;
-use crate::prelude::VirtualKeyCode::D;
 use crate::prelude::*;
 use std::cmp::PartialEq;
-use std::ops::Deref;
 
 const MOVE_STEP: i32 = 1;
 // 速度增长率

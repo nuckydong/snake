@@ -137,22 +137,22 @@ impl Snake {
         match direction {
             Direction::UP => {
                 // 如果是相反方向移动，判定头和颈的位置,如果是垂直移动，头颈的横坐标一致那么就不能反转
-                if self.direction == Direction::DOWN && head.x == head.x {
+                if self.direction == Direction::DOWN && head.x == neck.x {
                     return false;
                 }
             }
             Direction::DOWN => {
-                if self.direction == Direction::UP && head.x == head.x {
+                if self.direction == Direction::UP && head.x == neck.x {
                     return false;
                 }
             }
             Direction::LEFT => {
-                if self.direction == Direction::RIGHT && head.y == head.y {
+                if self.direction == Direction::RIGHT && head.y == neck.y {
                     return false;
                 }
             }
             Direction::RIGHT => {
-                if self.direction == Direction::LEFT && head.y == head.y {
+                if self.direction == Direction::LEFT && head.y == neck.y {
                     return false;
                 }
             }
